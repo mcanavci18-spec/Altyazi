@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Canlı Ekran & Reels Altyazı Çevirici</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --card: #111827;
+      --card-2: #1e293b;
+      --accent: #10b981;
+      --accent-dark: #059669;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .field {
+      flex: 1;
+      min-width: 130px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    select, input[type="range"] {
+      width: 100%;
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 13px 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #03150e;
+    }
+
+    .btn-secondary {
+      background: #2563eb;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .caption-stage {
+      background: #04070d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      min-height: 150px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      position: relative;
+    }
+
+    .status-line {
+      font-size: 12px;
+      color: #34d399;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .dot.active {
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    #translatedOutput {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #ffffff;
+      word-break: break-word;
+    }
+
+    #originalOutput {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.35;
+      border-top: 1px dashed rgba(255,255,255,0.08);
+      padding-top: 8px;
+    }
+
+    .history-box {
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--card-2);
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 13px;
+    }
+
+    .history-item .tr {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .history-item .src {
+      color: var(--muted);
+      font-size: 11px;
+      margin-top: 3px;
+    }
+
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    #pipCanvas {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>Canlı Altyazı Çevirici</h1>
+    <span class="badge" id="modeBadge">Hazır</span>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div class="field">
+        <label for="sourceLang">Video Dili (Konuşma)</label>
+        <select id="sourceLang">
+          <option value="en-US" data-tr="en">İngilizce (ABD/İngiltere)</option>
+          <option value="es-ES" data-tr="es">İspanyolca</option>
+          <option value="de-DE" data-tr="de">Almanca</option>
+          <option value="fr-FR" data-tr="fr">Fransızca</option>
+          <option value="it-IT" data-tr="it">İtalyanca</option>
+          <option value="ru-RU" data-tr="ru">Rusça</option>
+          <option value="ja-JP" data-tr="ja">Japonca</option>
+          <option value="ko-KR" data-tr="ko">Korece</option>
+          <option value="ar-SA" data-tr="ar">Arapça</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fontSizeRange">Altyazı Boyutu (<span id="fontSizeVal">20</span>px)</label>
+        <input type="range" id="fontSizeRange" min="15" max="30" value="20" />
+      </div>
+    </div>
+
+    <div class="row">
+      <button class="btn btn-primary" id="btnStart">Canlı Dinleme & Çeviriyi Başlat</button>
+      <button class="btn btn-secondary" id="btnPip">Kayan Pencere (PiP) Aç</button>
+      <button class="btn btn-danger" id="btnStop" style="display:none;">Durdur</button>
+    </div>
+
+    <p class="note">
+      <strong>Kullanım:</strong> Başlat'a dokunun, ardından <strong>Kayan Pencere (PiP) Aç</strong> butonuna basıp Instagram'a geçin. Hoparlörden gelen Reels konuşması algılandıkça Türkçe altyazı kayan küçük pencerede görünür.
+    </p>
+  </div>
+
+  <div class="caption-stage">
+    <div class="status-line">
+      <span class="dot" id="statusDot"></span>
+      <span id="statusText">Beklemede — Başlat butonuna basın</span>
+    </div>
+    <div id="translatedOutput">Çevrilen Türkçe altyazı burada akacak...</div>
+    <div id="originalOutput">Algılanan orijinal konuşma: —</div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <label>Son Çeviriler</label>
+      <span style="font-size:11px; color:#64748b; cursor:pointer;" id="btnClearHistory">Temizle</span>
+    </div>
+    <div class="history-box" id="historyBox"></div>
+  </div>
+
+  <canvas id="pipCanvas" width="720" height="240"></canvas>
+  <video id="pipVideo" muted playsinline style="display:none;"></video>
+
+  <script>
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const btnPip = document.getElementById('btnPip');
+    const btnClearHistory = document.getElementById('btnClearHistory');
+    const sourceLang = document.getElementById('sourceLang');
+    const fontSizeRange = document.getElementById('fontSizeRange');
+    const fontSizeVal = document.getElementById('fontSizeVal');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const modeBadge = document.getElementById('modeBadge');
+    const translatedOutput = document.getElementById('translatedOutput');
+    const originalOutput = document.getElementById('originalOutput');
+    const historyBox = document.getElementById('historyBox');
+    const pipCanvas = document.getElementById('pipCanvas');
+    const pipVideo = document.getElementById('pipVideo');
+    const ctx = pipCanvas.getContext('2d');
+
+    let recognition = null;
+    let isRunning = false;
+    let lastTranslatedText = 'Türkçe altyazı bekleniyor...';
+    let lastOriginalText = '';
+    let translateTimer = null;
+    const cache = new Map();
+
+    fontSizeRange.addEventListener('input', () => {
+      const sz = fontSizeRange.value;
+      fontSizeVal.textContent = sz;
+      translatedOutput.style.fontSize = sz + 'px';
+      drawPipFrame();
+    });
+
+    btnClearHistory.addEventListener('click', () => {
+      historyBox.innerHTML = '';
+    });
+
+    function drawPipFrame() {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, pipCanvas.width, pipCanvas.height);
+
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, pipCanvas.width - 4, pipCanvas.height - 4);
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 18px sans-serif';
+      ctx.fillText('CANLI TÜRKÇE ALTYAZI', 24, 34);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px sans-serif';
+      wrapText(ctx, lastTranslatedText, 24, 80, pipCanvas.width - 48, 36, 3);
+
+      if (lastOriginalText) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '18px sans-serif';
+        wrapText(ctx, lastOriginalText, 24, 205, pipCanvas.width - 48, 22, 1);
+      }
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = text.split(' ');
+      let line = '';
+      let lines = 0;
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = context.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          context.fillText(line.trim(), x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+          lines++;
+          if (lines >= maxLines) return;
+        } else {
+          line = testLine;
+        }
+      }
+      if (lines < maxLines) {
+        context.fillText(line.trim(), x, y);
+      }
+    }
+
+    drawPipFrame();
+
+    async function translateToTurkish(text, sl) {
+      const clean = text.trim();
+      if (!clean) return '';
+      const key = sl + ':' + clean;
+      if (cache.has(key)) return cache.get(key);
+
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(sl)}&tl=tr&dt=t&q=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const translated = data[0].map(item => item[0]).join('');
+        cache.set(key, translated);
+        return translated;
+      } catch (e) {
+        return '[Çeviri bağlantı hatası] ' + clean;
+      }
+    }
+
+    function addHistory(src, tr) {
+      const div = document.createElement('div');
+      div.className = 'history-item';
+      div.innerHTML = `<div class="tr">${escapeHtml(tr)}</div><div class="src">${escapeHtml(src)}</div>`;
+      historyBox.prepend(div);
+      if (historyBox.children.length > 30) {
+        historyBox.removeChild(historyBox.lastChild);
+      }
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function initSpeech() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        statusText.textContent = 'Bu tarayıcı canlı konuşma algılamayı desteklemiyor (Chrome kullanın).';
+        return null;
+      }
+
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = sourceLang.value;
+
+      rec.onstart = () => {
+        statusDot.classList.add('active');
+        statusText.textContent = 'Dinleniyor... Video sesini Türkçeye çeviriyor';
+        modeBadge.textContent = 'AKTİF';
+      };
+
+      rec.onresult = (event) => {
+        let interim = '';
+        let finalChunk = '';
+
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const transcript = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalChunk += transcript;
+          } else {
+            interim += transcript;
+          }
+        }
+
+        const activeText = (finalChunk || interim).trim();
+        if (!activeText) return;
+
+        lastOriginalText = activeText;
+        originalOutput.textContent = 'Algılanan: ' + activeText;
+        drawPipFrame();
+
+        const sl = sourceLang.selectedOptions[0].dataset.tr || 'en';
+        clearTimeout(translateTimer);
+        translateTimer = setTimeout(async () => {
+          const tr = await translateToTurkish(activeText, sl);
+          if (tr) {
+            lastTranslatedText = tr;
+            translatedOutput.textContent = tr;
+            drawPipFrame();
+            if (finalChunk) {
+              addHistory(finalChunk.trim(), tr);
+            }
+          }
+        }, finalChunk ? 50 : 320);
+      };
+
+      rec.onerror = (event) => {
+        statusText.textContent = 'Uyarı: ' + event.error + ' (Yeniden bağlanıyor...)';
+      };
+
+      rec.onend = () => {
+        if (isRunning) {
+          try {
+            rec.lang = sourceLang.value;
+            rec.start();
+          } catch (e) {}
+        } else {
+          statusDot.classList.remove('active');
+          statusText.textContent = 'Durduruldu';
+          modeBadge.textContent = 'Hazır';
+        }
+      };
+
+      return rec;
+    }
+
+    btnStart.addEventListener('click', () => {
+      if (!recognition) {
+        recognition = initSpeech();
+      }
+      if (!recognition) return;
+      isRunning = true;
+      recognition.lang = sourceLang.value;
+      try {
+        recognition.start();
+      } catch (e) {}
+      btnStart.style.display = 'none';
+      btnStop.style.display = 'block';
+    });
+
+    btnStop.addEventListener('click', () => {
+      isRunning = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+      btnStop.style.display = 'none';
+      btnStart.style.display = 'block';
+    });
+
+    sourceLang.addEventListener('change', () => {
+      if (isRunning && recognition) {
+        try { recognition.stop(); } catch (e) {}
+      }
+    });
+
+    btnPip.addEventListener('click', async () => {
+      try {
+        drawPipFrame();
+        const stream = pipCanvas.captureStream(15);
+        pipVideo.srcObject = stream;
+        await pipVideo.play();
+        if (document.pictureInPictureEnabled && !pipVideo.disablePictureInPicture) {
+          await pipVideo.requestPictureInPicture();
+        } else {
+          alert('Bu tarayıcıda Resim İçinde Resim (PiP) desteklenmiyor. Bölünmüş ekran (Split Screen) modunda Instagram ile yan yana açabilirsiniz.');
+        }
+      } catch (err) {
+        alert('Kayan pencere açılamadı: ' + err.message + '
+Alternatif olarak Android Bölünmüş Ekran özelliğini kullanabilirsiniz.');
+      }
+    });
+  </script>
+</body>
+</html>
